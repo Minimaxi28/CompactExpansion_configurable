@@ -8,6 +8,7 @@
     "CompactMachineBlockMixin",
     "CompactMachineItemMixin",
     "CompactStructureGeneratorMixin",
+    "PersonalShrinkingDeviceMixin",
     "RoomEventHandlerMixin"
   ],
   "client": [],
