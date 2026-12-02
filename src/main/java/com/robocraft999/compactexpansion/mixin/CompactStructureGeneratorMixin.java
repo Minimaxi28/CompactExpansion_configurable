@@ -3,7 +3,9 @@ package com.robocraft999.compactexpansion.mixin;
 import dev.compactmods.machines.util.CompactStructureGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -14,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Objects;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static dev.compactmods.machines.util.CompactStructureGenerator.generateCompactWall;
@@ -24,16 +25,27 @@ import static dev.compactmods.machines.util.CompactStructureGenerator.getWallBou
 public abstract class CompactStructureGeneratorMixin {
 
     @Unique
-    private static void compactExpansion$generateChunkgenBlocks(LevelAccessor world, AABB machineInternal){
-        IntStream.iterate((int)machineInternal.minX, x -> x <= machineInternal.maxX, x -> x + 2)
-                .boxed()
-                .flatMap(x -> IntStream.iterate((int)machineInternal.minY, y -> y <= machineInternal.maxY, y -> y + 2)
-                        .boxed()
-                        .flatMap(y -> IntStream.iterate((int)machineInternal.minZ, z -> z <= machineInternal.maxZ, z -> z + 2)
-                                .mapToObj(z -> new BlockPos(x,y,z))
-                        )
-                )
-                .forEach(pos -> world.setBlock(pos, Blocks.DIRT.defaultBlockState(), 7));
+    private static void compactExpansion$generateChunkgenBlocks(LevelAccessor world, AABB aabb) {
+        int minSectionX = SectionPos.blockToSectionCoord(Mth.floor(aabb.minX));
+        int maxSectionX = SectionPos.blockToSectionCoord(Mth.floor(aabb.maxX));
+
+        int minSectionY = SectionPos.blockToSectionCoord(Mth.floor(aabb.minY));
+        int maxSectionY = SectionPos.blockToSectionCoord(Mth.floor(aabb.maxY));
+
+        int minSectionZ = SectionPos.blockToSectionCoord(Mth.floor(aabb.minZ));
+        int maxSectionZ = SectionPos.blockToSectionCoord(Mth.floor(aabb.maxZ));
+
+        for (int sx = minSectionX; sx < maxSectionX; sx++) {
+            for (int sy = minSectionY; sy < maxSectionY; sy++) {
+                for (int sz = minSectionZ; sz < maxSectionZ; sz++) {
+                    int x = SectionPos.sectionToBlockCoord(sx) + 15;
+                    int y = SectionPos.sectionToBlockCoord(sy) + 15;
+                    int z = SectionPos.sectionToBlockCoord(sz) + 15;
+
+                    world.setBlock(new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), 7);
+                }
+            }
+        }
     }
 
     @Inject(method = "generateCompactStructure", at = @At("HEAD"), remap = false, cancellable = true)
